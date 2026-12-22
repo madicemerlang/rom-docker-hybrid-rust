@@ -1,0 +1,229 @@
+# ==============================================================================
+# Ragnarok M: Eternal Love (EP 5.0) — Hybrid Rust Lightweight Docker Stack
+#
+# Usage:
+#   Default (Lite / Solo & LAN, 0% PHP, ~7.6 GiB RAM with Phase 5 C++):
+#     docker compose up -d --build
+#
+#   With Native Rust Exchange / Trade Server (~18 MiB RAM):
+#     docker compose --profile trade up -d --build
+#
+#   Full Multiplayer Profile (all Region servers + Trade):
+#     SERVER_PROFILE=full docker compose --profile full up -d --build
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. MariaDB 10.11 LTS (Low-RAM tuned ~55-150 MiB)
+  # ----------------------------------------------------------------------------
+  db:
+    image: mariadb:10.11
+    container_name: rom-db-hybrid
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      MARIADB_DATABASE: ${MYSQL_DATABASE:-ro_global}
+    volumes:
+      - ./db/my.lite.cnf:/etc/mysql/conf.d/zz-rom-lite.cnf:ro
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - mysql_data_hybrid:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - rom-hybrid-net
+
+  # ----------------------------------------------------------------------------
+  # 2. Redis 7 Alpine (~10-40 MiB RAM)
+  # ----------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: rom-redis-hybrid
+    restart: unless-stopped
+    mem_limit: 96m
+    command: [
+      "redis-server",
+      "--bind", "0.0.0.0",
+      "--protected-mode", "no",
+      "--maxmemory", "64mb",
+      "--maxmemory-policy", "allkeys-lru",
+      "--save", "900", "1",
+      "--appendonly", "no"
+    ]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data_hybrid:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - rom-hybrid-net
+
+  # ----------------------------------------------------------------------------
+  # 3. Hybrid Rust Web Portal, OTA CDN, Client Auth & GM Socket API (~10 MiB RAM)
+  # ----------------------------------------------------------------------------
+  web:
+    image: rom-web:hybrid
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: rom-web-hybrid
+    restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    ports:
+      - "${WEB_PORT_HTTP:-33061}:80"
+      - "${WEB_PORT_PORTAL:-81}:81"
+      - "${WEB_PORT_API:-5556}:5556"
+    volumes:
+      - ./web/wwwroot/127.0.0.1/res:/www/wwwroot/127.0.0.1/res
+      - ./web/wwwroot/game/storage/app/equipment.json:/www/wwwroot/game/storage/app/equipment.json:ro
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=${MYSQL_ROOT_PASSWORD:-123456}
+      - DB_GLOBAL=${MYSQL_DATABASE:-ro_global}
+      - DB_GAME=ro_xd_r2
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - GAME_HOST=game
+      - GM_PORT=${GATEWAY_PORT_1:-7080}
+      - GAME_SERVER_ID=10002
+      - SERVER_IP=${SERVER_IP:-127.0.0.1}
+      - EQUIPMENT_SHOP_ENABLED=${EQUIPMENT_SHOP_ENABLED:-true}
+      - RUST_LOG=rom_web=info
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - rom-hybrid-net
+
+  # ----------------------------------------------------------------------------
+  # 4. Hybrid Rust Supervisor + Minimal Debian 12 Slim C++ Game Cluster
+  # ----------------------------------------------------------------------------
+  game:
+    image: rom-game:hybrid
+    build:
+      context: .
+      dockerfile: game/Dockerfile
+    container_name: rom-game-hybrid
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+    ports:
+      - "${GATEWAY_PORT_1:-7080}:7080"
+      - "${GATEWAY_PORT_2:-7081}:7081"
+      - "${SUPER_SERVER_PORT:-7050}:7050"
+      - "${PROXY_PORT_1:-12053}:12053"
+      - "${PROXY_PORT_2:-14288}:14288"
+      - "9090:9090"
+    tmpfs:
+      - /RoServercode/bin/Release/log:size=64m,mode=1777
+    volumes:
+      - ./server:/RoServercode
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=${MYSQL_ROOT_PASSWORD:-123456}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - SERVER_IP=${SERVER_IP:-127.0.0.1}
+      - SERVER_PROFILE=${SERVER_PROFILE:-lite}
+      - ROM_ENABLED_MAPS=${ROM_ENABLED_MAPS:-}
+      - ROM_LAZY_NPC=${ROM_LAZY_NPC:-1}
+      - ROM_LAZY_NPC_IDLE_SECS=${ROM_LAZY_NPC_IDLE_SECS:-600}
+      - LOG_LEVEL=${LOG_LEVEL:-WARN}
+      - ENABLE_LOOPBACK_BRIDGE=true
+      - TRADE_HOST=${TRADE_HOST:-trade}
+      - TRADE_PORT=${TRADE_SERVER_PORT:-6091}
+      - MALLOC_CONF=${MALLOC_CONF:-narenas:2,lg_dirty_mult:0,lg_chunk:20,lg_tcache_max:12}
+      - RUST_LOG=rom_supervisor=info
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - rom-hybrid-net
+
+  # ----------------------------------------------------------------------------
+  # 5. Native Rust Async Exchange / Trade Server (~18 MiB RAM, 0% PHP)
+  # ----------------------------------------------------------------------------
+  trade:
+    profiles: ["trade", "full"]
+    image: rom-trade:hybrid
+    build:
+      context: .
+      dockerfile: trade/Dockerfile
+    container_name: rom-trade-hybrid
+    restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    ports:
+      - "${TRADE_SERVER_PORT:-6091}:6091"
+      - "${TRADE_SERVER_PORT_ALT:-26091}:26091"
+    volumes:
+      - ./server/trade/config-dev:/RoServercode/trade/config-dev:ro
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=${MYSQL_ROOT_PASSWORD:-123456}
+      - DB_GLOBAL=${MYSQL_DATABASE:-ro_global}
+      - DB_GAME=ro_xd_r2
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - TRADE_PORT=6091
+      - TRADE_HTTP_PORT=26091
+      - TRADE_CONFIG_DIR=/RoServercode/trade/config-dev
+      - RUST_LOG=rom_trade=info
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - rom-hybrid-net
+
+networks:
+  rom-hybrid-net:
+    driver: bridge
+
+volumes:
+  mysql_data_hybrid:
+  redis_data_hybrid:

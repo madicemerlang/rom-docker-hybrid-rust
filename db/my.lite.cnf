@@ -1,0 +1,30 @@
+[mysqld]
+# Lightweight MariaDB 10.11 / MySQL 5.7 compatible configuration (~120-180 MB RAM)
+bind-address = 0.0.0.0
+max_connections = 60
+max_allowed_packet = 64M
+skip-name-resolve
+skip-log-bin
+performance_schema = OFF
+
+# Legacy RO:M SQL compatibility
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+sql_mode = ""
+lower_case_table_names = 1
+default-time-zone = "+08:00"
+
+# Low-RAM InnoDB tuning (DB dataset is ~55 MB)
+innodb_buffer_pool_size = 96M
+innodb_log_file_size = 32M
+innodb_log_buffer_size = 8M
+innodb_file_per_table = 1
+innodb_flush_log_at_trx_commit = 2
+table_open_cache = 200
+table_definition_cache = 200
+tmp_table_size = 16M
+max_heap_table_size = 16M
+thread_cache_size = 8
+
+[client]
+default-character-set = utf8mb4

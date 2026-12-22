@@ -1,0 +1,41 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rom-common",
+    "crates/rom-gm-client",
+    "crates/rom-supervisor",
+    "crates/rom-trade",
+    "crates/rom-web",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+anyhow = "1.0"
+axum = "0.7"
+bcrypt = "0.15"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+dashmap = "6.1"
+flate2 = "1.0"
+md5 = "0.7"
+rand = "0.8"
+redis = { version = "0.27", features = ["tokio-comp", "connection-manager"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha1 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "mysql", "chrono"] }
+tokio = { version = "1.42", features = ["rt-multi-thread", "macros", "net", "process", "signal", "time", "fs", "io-util", "sync"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["fs", "trace", "compression-gzip"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+urlencoding = "2.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

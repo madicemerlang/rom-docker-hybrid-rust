@@ -1,0 +1,16 @@
+# Exclude multi-GB game assets & APKs from Docker build context!
+*.apk
+*.idsig
+*.zip
+*.rar
+*.sql
+BACKUP/
+client/
+db/init/
+docs/
+patches/
+server/
+web/wwwroot/
+rust/target/
+.git/
+.env

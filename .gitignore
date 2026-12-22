@@ -1,0 +1,32 @@
+# Local environment & secrets
+.env
+
+# Large binary/data assets (downloaded separately via scripts/download_assets.py)
+server/*
+!server/.gitkeep
+
+web/wwwroot/*
+!web/wwwroot/.gitkeep
+
+db/init/*
+!db/init/.gitkeep
+
+# Backups, benchmarks, logs, and APK builds
+BACKUP/
+*.log
+*.apk
+*.idsig
+*.zip
+*.tar.gz
+!game/libs/usr_local_lib.tar.gz
+
+# Rust build artifacts
+rust/target/
+rust/Cargo.lock
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/

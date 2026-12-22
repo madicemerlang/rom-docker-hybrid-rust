@@ -1,0 +1,55 @@
+# ==============================================================================
+# Reproducible GCC 4.8.5 C++ Builder for Optimized SceneServer (Phase 5)
+# Only used offline to compile C++ binaries; NEVER shipped in runtime image!
+# ==============================================================================
+FROM centos:7
+
+# Point CentOS 7 EOL + EPEL to archive vaults
+RUN sed -i 's/mirror.centos.org/vault.centos.org/g' /etc/yum.repos.d/*.repo && \
+    sed -i 's/^#.*baseurl=http/baseurl=http/g' /etc/yum.repos.d/*.repo && \
+    sed -i 's/^mirrorlist=http/#mirrorlist=http/g' /etc/yum.repos.d/*.repo && \
+    yum install -y epel-release && \
+    sed -i 's/mirror.centos.org/vault.centos.org/g' /etc/yum.repos.d/*.repo || true && \
+    sed -i 's/^#baseurl=https:\/\/download.example\/pub\/epel/baseurl=https:\/\/archives.fedoraproject.org\/pub\/archive\/epel/g' /etc/yum.repos.d/epel*.repo 2>/dev/null || true && \
+    sed -i 's/^mirrorlist=https/#mirrorlist=https/g' /etc/yum.repos.d/epel*.repo 2>/dev/null || true
+
+RUN yum install -y \
+    gcc \
+    gcc-c++ \
+    make \
+    binutils \
+    curl \
+    tar \
+    gzip \
+    libxml2-devel \
+    mariadb-devel \
+    log4cxx-devel \
+    jansson-devel \
+    hiredis-devel \
+    jemalloc-devel \
+    boost-devel \
+    && yum clean all && rm -rf /var/cache/yum
+
+# Install exact Protobuf 2.6.1 headers matching server/base/protobuf/*.pb.h & libprotobuf.so.9
+RUN curl -fsSL https://github.com/protocolbuffers/protobuf/releases/download/v2.6.1/protobuf-2.6.1.tar.gz -o /tmp/pb.tar.gz && \
+    tar -xzf /tmp/pb.tar.gz -C /tmp && \
+    mkdir -p /usr/local/include/google/protobuf && \
+    cp -r /tmp/protobuf-2.6.1/src/google/protobuf/* /usr/local/include/google/protobuf/ && \
+    rm -rf /tmp/pb.tar.gz /tmp/protobuf-2.6.1
+
+# Install exact runtime .so libraries for linking (libprotobuf.so.9, libjemalloc.so.1, libmysqlclient.so.18, etc.)
+COPY game/libs/usr_local_lib.tar.gz /tmp/usr_local_lib.tar.gz
+COPY game/libs/libmysqlclient.so.18 /usr/local/lib/libmysqlclient.so.18
+RUN tar -xzf /tmp/usr_local_lib.tar.gz -C /usr/local/lib && \
+    rm -f /tmp/usr_local_lib.tar.gz && \
+    mkdir -p /usr/lib64/mysql && \
+    cp /usr/local/lib/libmysqlclient.so.18 /usr/lib64/mysql/libmysqlclient.so.18 && \
+    ln -sf /usr/local/lib/libprotobuf.so.9 /usr/local/lib/libprotobuf.so && \
+    ln -sf /usr/local/lib/libjemalloc.so.1 /usr/local/lib/libjemalloc.so && \
+    ln -sf /usr/local/lib/libhiredis.so.0.13 /usr/local/lib/libhiredis.so && \
+    ln -sf /usr/local/lib/liblog4cxx.so.10 /usr/local/lib/liblog4cxx.so && \
+    ln -sf /usr/local/lib/libmysqlclient.so.18 /usr/lib64/mysql/libmysqlclient.so && \
+    echo "/usr/local/lib" > /etc/ld.so.conf.d/usr_local_lib.conf && \
+    ldconfig
+
+WORKDIR /RoServercode
