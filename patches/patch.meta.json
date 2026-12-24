@@ -1,0 +1,22 @@
+{
+  "files": {
+    "patch.zip": {
+      "version": 400089,
+      "md5": "0563a544da6cb7095b214a397ff98c63",
+      "size": 16511016,
+      "mtime": 1795821231
+    },
+    "patch1.zip": {
+      "version": 400090,
+      "md5": "0563a544da6cb7095b214a397ff98c63",
+      "size": 16511016,
+      "mtime": 1795821231
+    },
+    "patch2.zip": {
+      "version": 400119,
+      "md5": "b9f8ea6f8d07b708486c08a207432074",
+      "size": 29651387,
+      "mtime": 1798079034
+    }
+  }
+}

@@ -48,10 +48,18 @@ rom-docker-hybrid-rust/
 │   ├── libs/                       # Required legacy C++ shared libraries (protobuf, jemalloc, mysqlclient)
 │   └── profiles/                   # ServerConfig.{lite,full}.xml & ServerConfig_ch_s1.{lite,full}.xml
 ├── db/my.lite.cnf                  # Low-RAM MariaDB 10.11 InnoDB tuning
-├── patches/cpp_phase5/             # Phase 5 C++ source optimizations (Lua GC, Obj NavMesh, Lazy NPC)
-│   └── apply_cpp_patches.ps1       # Copies the 10 optimized C++ files into ./server/
+├── client/patch_lua/               # Unencrypted client Lua patch sources (Multi-Touch, Auto-Quest, Pets, QoL)
+├── patches/
+│   ├── cpp_phase5/                 # Phase 5 C++ source optimizations (Lua GC, Obj NavMesh, Lazy NPC)
+│   │   └── apply_cpp_patches.ps1   # Copies the 10 optimized C++ files into ./server/
+│   ├── patch*.zip & patch.meta.json# Pre-built client OTA hotpatches (v400119: Multi-Touch + Auto-Quest + Pets)
+│   ├── server_tables/              # Patched server tables (Pet AI, Skills, Monsters)
+│   ├── server_lua/                 # Patched server Lua (CommonFun.txt & CommonFun_30_OtherFunc.txt)
+│   └── web/equipment.json          # Expanded 5,042-item Equipment Shop catalog for rom-web
 └── scripts/
     ├── download_assets.py          # Downloads base server/, db/init/, and web/wwwroot/ assets
+    ├── install_patches.py          # One-click installer for OTA patches, server tables/Lua, and equipment.json
+    ├── build_hotpatch.py           # Rebuilds encrypted client OTA patch*.zip from client/patch_lua/
     ├── strip_binaries.sh           # Strips DWARF debug symbols from server/bin/Release (3.5G -> 805M)
     ├── build_sceneserver_lite.ps1  # Rebuilds Phase 5 C++ servers via rom-cpp-builder (cached volume)
     ├── build_sceneserver_inner.sh  # Inner GCC 4.8.5 build script + strip
@@ -76,10 +84,11 @@ cp .env.example .env
 ```
 Edit `.env` and set `SERVER_IP` to your host/LAN/VMnet8 IP (default `192.168.128.129`).
 
-### 2. Download Base Game Assets
-Server binaries, SQL dumps, and web static/OTA files are excluded from Git due to size. Download them first:
+### 2. Download Base Game Assets & Install Custom Patches
+Server binaries, SQL dumps, and web static/OTA files are excluded from Git due to size. Download them first, then install the included OTA patches (Multi-Touch, Auto-Quest, Pets), server tables/Lua (`CommonFun`), and 5,042-item Equipment Shop catalog:
 ```powershell
 python scripts/download_assets.py
+python scripts/install_patches.py
 ```
 
 ### 3. Strip C++ Debug Symbols (Recommended: 3.5 GB -> 805 MB)

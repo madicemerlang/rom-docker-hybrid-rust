@@ -17,6 +17,7 @@ BACKUP/
 *.apk
 *.idsig
 *.zip
+!patches/*.zip
 *.tar.gz
 !game/libs/usr_local_lib.tar.gz
 
