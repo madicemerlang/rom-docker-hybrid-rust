@@ -1,4 +1,5 @@
 mod api;
+mod currency;
 mod gm;
 mod ota;
 mod portal;
@@ -145,6 +146,9 @@ async fn main() -> Result<()> {
         .route("/register", get(portal::register_page).post(portal::register_submit))
         .route("/logout", get(portal::logout_handler))
         .route("/home", get(portal::home_page))
+        .route("/currency", get(portal::currency_page))
+        .route("/api/currency", get(portal::currency_api))
+        .route("/submit_add_currency", post(portal::submit_add_currency))
         .route("/change_password", post(portal::change_password_submit))
         .route("/equipment_shop", get(portal::equipment_shop_page))
         .route("/api/equipment_catalog", get(portal::equipment_catalog_api))

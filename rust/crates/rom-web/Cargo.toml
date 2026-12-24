@@ -8,6 +8,7 @@ anyhow.workspace = true
 axum.workspace = true
 bcrypt.workspace = true
 chrono.workspace = true
+flate2.workspace = true
 md5.workspace = true
 rand.workspace = true
 redis.workspace = true

@@ -36,8 +36,8 @@ rom-docker-hybrid-rust/
 │       ├── rom-gm-client/          # Native TCP Protobuf GM client (ExecGMCmd / SHA1 sign)
 │       ├── rom-supervisor/         # PID 1 for rom-game: async loopback bridges, DB IP sync,
 │       │                           #   profile manager, ordered shutdown, :9090 /health & /status
-│       ├── rom-web/                # Distroless Axum server: :80/:33061 OTA+Auth, :81 Player Portal
-│       │                           #   & 3,141-item Equipment Shop, :5556 GM API
+│       ├── rom-web/                # Distroless Axum server: :80/:33061 OTA+Auth, :81 Player Portal,
+│       │                           #   Currency Manager (Zeny/BCC), Equipment Shop, :5556 GM API
 │       └── rom-trade/              # Distroless native async Exchange server (xServer wire + zlib,
 │                                   #   Arc-shared Exchange.json & Item.json, :26091 /health & /status)
 ├── web/Dockerfile                  # Multi-stage rust:1-slim-bookworm -> distroless/cc-debian12
@@ -115,7 +115,7 @@ powershell -ExecutionPolicy Bypass -File scripts\benchmark_stack.ps1
 ```
 
 Health / Status endpoints:
-- **Player Portal & Equipment Shop:** `http://localhost:81/`
+- **Player Portal, Currency Manager & Equipment Shop:** `http://localhost:81/` (`/currency`, `/equipment_shop`)
 - **OTA / Client Auth Gateway:** `http://localhost:33061/version?client=400072`
 - **Supervisor Status:** `http://localhost:9090/status`
 - **Exchange Status:** `http://localhost:26091/status`
@@ -126,7 +126,7 @@ Health / Status endpoints:
 
 | Port | Container | Purpose |
 | :--- | :--- | :--- |
-| `81` | `rom-web-hybrid` | Player Portal, Account Registration/Login, 3,141-item Equipment Shop |
+| `81` | `rom-web-hybrid` | Player Portal, Account Registration/Login, Currency Manager (Zeny & Big Cat Coin), Equipment Shop (quantity & sub-category filters) |
 | `33061` | `rom-web-hybrid` | Mobile Client OTA Patch CDN (`/version`, `/res/*`) & Client Auth (`/login`, `/register`) |
 | `5556` | `rom-web-hybrid` | GM HTTP-to-TCP Socket Query API (`/user/gmquery.php`) |
 | `7080`, `7081` | `rom-game-hybrid` | `GateServer` client connections & GM TCP Protobuf port |
